@@ -82,7 +82,7 @@
   .field input[type="password"],
   .field input[type="text"] {
     width: 100%;
-    padding: 12px 14px;
+    padding: 12px 44px 12px 14px;
     border-radius: 8px;
     border: 1px solid var(--panel-border);
     background: #1a1a1a;
@@ -92,6 +92,20 @@
     transition: border-color .15s ease;
   }
   .field input:focus { border-color: var(--accent); }
+  .toggle-password {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 12px;
+    padding: 8px 10px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .toggle-password:hover { color: var(--text); }
   .remember-row {
     display: flex;
     align-items: center;
@@ -202,6 +216,7 @@
 
     <div class="field">
       <input type="password" id="password" placeholder="Contraseña" required autocomplete="current-password">
+      <button type="button" class="toggle-password" id="toggle-password" aria-label="Mostrar contraseña">Mostrar</button>
     </div>
 
     <div class="remember-row">
@@ -248,6 +263,7 @@
   var dashboardScreen = document.getElementById("dashboard-screen");
   var loginForm = document.getElementById("login-form");
   var passwordInput = document.getElementById("password");
+  var togglePasswordBtn = document.getElementById("toggle-password");
   var rememberInput = document.getElementById("remember-me");
   var loginError = document.getElementById("login-error");
   var logoutBtn = document.getElementById("logout-btn");
@@ -310,6 +326,13 @@
       return false;
     }
   }
+
+  togglePasswordBtn.addEventListener("click", function () {
+    var isHidden = passwordInput.type === "password";
+    passwordInput.type = isHidden ? "text" : "password";
+    togglePasswordBtn.textContent = isHidden ? "Ocultar" : "Mostrar";
+    togglePasswordBtn.setAttribute("aria-label", isHidden ? "Ocultar contraseña" : "Mostrar contraseña");
+  });
 
   loginForm.addEventListener("submit", async function (e) {
     e.preventDefault();
