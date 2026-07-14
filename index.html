@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Auna Dashboard</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Auna Dashboard">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+
+<style>
+  :root {
+    --bg: #000000;
+    --panel: #121212;
+    --panel-border: #2a2a2a;
+    --text: #ffffff;
+    --text-dim: #9a9a9a;
+    --accent: #ffffff;
+    --danger: #ff5c5c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  /* ---------- Login screen ---------- */
+  #login-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    z-index: 20;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 40px 32px 32px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    text-align: center;
+    animation: fadeIn .4s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+  .login-card img.logo {
+    width: 96px;
+    height: auto;
+    margin-bottom: 20px;
+    border-radius: 10px;
+  }
+  .login-card h1 {
+    font-size: 19px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: .2px;
+  }
+  .login-card p.subtitle {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin: 0 0 24px;
+  }
+  .field {
+    position: relative;
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  .field input[type="password"],
+  .field input[type="text"] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    background: #1a1a1a;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s ease;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .remember-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--text-dim);
+    user-select: none;
+  }
+  .remember-row input { accent-color: #ffffff; width: 15px; height: 15px; cursor: pointer; }
+  .remember-row label { cursor: pointer; }
+  button.primary {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: #000000;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s ease;
+  }
+  button.primary:hover { opacity: .85; }
+  button.primary:active { opacity: .7; }
+  .error-msg {
+    min-height: 18px;
+    color: var(--danger);
+    font-size: 12.5px;
+    margin-top: 12px;
+  }
+
+  /* ---------- Dashboard screen ---------- */
+  #dashboard-screen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    background: var(--bg);
+  }
+  #dashboard-screen.active { display: flex; }
+
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: #0a0a0a;
+    border-bottom: 1px solid var(--panel-border);
+    flex: 0 0 auto;
+  }
+  header.topbar .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header.topbar .brand img {
+    height: 26px;
+    width: auto;
+    border-radius: 5px;
+  }
+  header.topbar .brand span {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .2px;
+  }
+  header.topbar .actions {
+    display: flex;
+    gap: 8px;
+  }
+  header.topbar button {
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--text-dim);
+    font-size: 12.5px;
+    padding: 7px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  header.topbar button:hover {
+    color: var(--text);
+    border-color: #555;
+  }
+
+  .report-wrap {
+    flex: 1 1 auto;
+    position: relative;
+    background: var(--bg);
+  }
+  .report-wrap iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <form class="login-card" id="login-form" autocomplete="off">
+    <img class="logo" src="assets/logo.png" alt="Reset">
+    <h1>Bienvenido a tu Dashboard Auna</h1>
+    <p class="subtitle">Ingresa la contraseña para continuar</p>
+
+    <div class="field">
+      <input type="password" id="password" placeholder="Contraseña" required autocomplete="current-password">
+    </div>
+
+    <div class="remember-row">
+      <input type="checkbox" id="remember-me">
+      <label for="remember-me">Recuérdame en este dispositivo</label>
+    </div>
+
+    <button type="submit" class="primary">Ingresar</button>
+    <div class="error-msg" id="login-error"></div>
+  </form>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard-screen">
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/logo.png" alt="Reset">
+      <span>Bienvenido a tu Dashboard Auna</span>
+    </div>
+    <div class="actions">
+      <button id="fullscreen-btn" type="button">Pantalla completa</button>
+      <button id="logout-btn" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+  <div class="report-wrap">
+    <iframe
+      title="Auna Dashboard PB"
+      src="https://app.powerbi.com/reportEmbed?reportId=ad7ab280-3f62-41b8-9744-c3440b6d0da8&autoAuth=true&ctid=de2bddff-fd0b-44ca-8ff0-62610cf4ee36"
+      allowfullscreen="true">
+    </iframe>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ---- Config ----
+  var PASSWORD_HASH = "11f720bf01403582f36845fe7921540ebf39c1ce180e6259fc226b2281f88db4"; // SHA-256("AunaxReset")
+  var INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
+  var REMEMBER_DAYS = 30;
+  var SESSION_KEY = "auna_session_auth";
+  var REMEMBER_KEY = "auna_remember_auth";
+
+  var loginScreen = document.getElementById("login-screen");
+  var dashboardScreen = document.getElementById("dashboard-screen");
+  var loginForm = document.getElementById("login-form");
+  var passwordInput = document.getElementById("password");
+  var rememberInput = document.getElementById("remember-me");
+  var loginError = document.getElementById("login-error");
+  var logoutBtn = document.getElementById("logout-btn");
+  var fullscreenBtn = document.getElementById("fullscreen-btn");
+
+  var inactivityTimer = null;
+
+  async function sha256Hex(text) {
+    if (window.crypto && window.crypto.subtle) {
+      var data = new TextEncoder().encode(text);
+      var digest = await window.crypto.subtle.digest("SHA-256", data);
+      return Array.prototype.map
+        .call(new Uint8Array(digest), function (b) { return b.toString(16).padStart(2, "0"); })
+        .join("");
+    }
+    // Fallback for non-secure contexts where SubtleCrypto is unavailable.
+    return text;
+  }
+
+  function showDashboard() {
+    loginScreen.style.display = "none";
+    dashboardScreen.classList.add("active");
+    resetInactivityTimer();
+  }
+
+  function showLogin(message) {
+    dashboardScreen.classList.remove("active");
+    loginScreen.style.display = "flex";
+    passwordInput.value = "";
+    loginError.textContent = message || "";
+    clearTimeout(inactivityTimer);
+  }
+
+  function logout(message) {
+    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(REMEMBER_KEY);
+    showLogin(message);
+  }
+
+  function resetInactivityTimer() {
+    clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(function () {
+      logout("Sesión cerrada por inactividad.");
+    }, INACTIVITY_LIMIT_MS);
+  }
+
+  ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "click"].forEach(function (evt) {
+    document.addEventListener(evt, function () {
+      if (dashboardScreen.classList.contains("active")) resetInactivityTimer();
+    }, { passive: true });
+  });
+
+  function isRemembered() {
+    try {
+      var raw = localStorage.getItem(REMEMBER_KEY);
+      if (!raw) return false;
+      var data = JSON.parse(raw);
+      return data && data.expires && Date.now() < data.expires;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  loginForm.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var hash = await sha256Hex(passwordInput.value);
+    if (hash === PASSWORD_HASH) {
+      sessionStorage.setItem(SESSION_KEY, "1");
+      if (rememberInput.checked) {
+        localStorage.setItem(REMEMBER_KEY, JSON.stringify({
+          expires: Date.now() + REMEMBER_DAYS * 24 * 60 * 60 * 1000
+        }));
+      } else {
+        localStorage.removeItem(REMEMBER_KEY);
+      }
+      showDashboard();
+    } else {
+      loginError.textContent = "Contraseña incorrecta.";
+    }
+  });
+
+  logoutBtn.addEventListener("click", function () {
+    logout();
+  });
+
+  fullscreenBtn.addEventListener("click", function () {
+    if (!document.fullscreenElement) {
+      dashboardScreen.requestFullscreen && dashboardScreen.requestFullscreen();
+    } else {
+      document.exitFullscreen && document.exitFullscreen();
+    }
+  });
+
+  // ---- Boot ----
+  if (sessionStorage.getItem(SESSION_KEY) || isRemembered()) {
+    showDashboard();
+  } else {
+    showLogin();
+  }
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
