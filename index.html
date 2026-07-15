@@ -43,16 +43,29 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--bg);
+    background: radial-gradient(circle at 50% 35%, #1c1c1c 0%, #060606 55%, #000000 100%);
     z-index: 20;
+    overflow: hidden;
+  }
+  #login-screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 26px 26px;
+    pointer-events: none;
   }
   .login-card {
+    position: relative;
+    z-index: 1;
     width: 100%;
     max-width: 380px;
     padding: 40px 32px 32px;
     background: var(--panel);
     border: 1px solid var(--panel-border);
     border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
     text-align: center;
     animation: fadeIn .4s ease;
   }
@@ -92,6 +105,14 @@
     transition: border-color .15s ease;
   }
   .field input:focus { border-color: var(--accent); }
+  .field.has-error input {
+    border-color: rgba(255, 92, 92, 0.65);
+    background: #1f1414;
+  }
+  .field.has-error input:focus {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(255, 92, 92, 0.15);
+  }
   .toggle-password {
     position: absolute;
     right: 6px;
@@ -137,6 +158,51 @@
     font-size: 12.5px;
     margin-top: 12px;
   }
+  .support-link {
+    display: inline-block;
+    margin-top: 16px;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 12.5px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .support-link:hover { color: var(--text); }
+
+  /* ---------- Support modal ---------- */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+  }
+  .modal-overlay[hidden] { display: none; }
+  .modal-card {
+    width: 100%;
+    max-width: 340px;
+    padding: 28px 26px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    text-align: center;
+    animation: fadeIn .25s ease;
+  }
+  .modal-card h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+  .modal-card p {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-dim);
+    margin: 0 0 20px;
+  }
 
   /* ---------- Dashboard screen ---------- */
   #dashboard-screen {
@@ -152,23 +218,24 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 18px;
+    padding: 7px 16px;
     background: #0a0a0a;
     border-bottom: 1px solid var(--panel-border);
     flex: 0 0 auto;
+    min-height: 40px;
   }
   header.topbar .brand {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
   header.topbar .brand img {
-    height: 26px;
+    height: 20px;
     width: auto;
-    border-radius: 5px;
+    border-radius: 4px;
   }
   header.topbar .brand span {
-    font-size: 15px;
+    font-size: 13.5px;
     font-weight: 600;
     letter-spacing: .2px;
   }
@@ -195,13 +262,53 @@
     flex: 1 1 auto;
     position: relative;
     background: var(--bg);
+    overflow: hidden; /* clips the cropped iframe edge below and prevents a page-level scrollbar */
   }
   .report-wrap iframe {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
     width: 100%;
-    height: 100%;
+    /* Power BI's public embed renders a ~40px branding/navigation bar at the very
+       bottom of the frame. Rendering the iframe taller than its clipped container
+       pushes that bar out of view. Re-check this offset if Microsoft changes the
+       bar's height. */
+    height: calc(100% + 40px);
     border: 0;
+  }
+
+  /* ---------- Report loader ---------- */
+  .report-loader {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: var(--bg);
+    transition: opacity .5s ease;
+  }
+  .report-loader.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .loader-spinner {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.12);
+    border-top-color: #ffffff;
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .report-loader p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    letter-spacing: .3px;
   }
 </style>
 </head>
@@ -214,8 +321,8 @@
     <h1>Bienvenido a tu Dashboard Auna</h1>
     <p class="subtitle">Ingresa la contraseña para continuar</p>
 
-    <div class="field">
-      <input type="password" id="password" placeholder="Contraseña" required autocomplete="current-password">
+    <div class="field" id="password-field">
+      <input type="password" id="password" placeholder="Ingresa tu contraseña de acceso" required autocomplete="current-password">
       <button type="button" class="toggle-password" id="toggle-password" aria-label="Mostrar contraseña">Mostrar</button>
     </div>
 
@@ -226,7 +333,17 @@
 
     <button type="submit" class="primary">Ingresar</button>
     <div class="error-msg" id="login-error"></div>
+    <button type="button" class="support-link" id="forgot-link">¿Olvidaste tu contraseña?</button>
   </form>
+</div>
+
+<!-- SUPPORT MODAL -->
+<div class="modal-overlay" id="support-modal" hidden>
+  <div class="modal-card">
+    <h2>Soporte de acceso</h2>
+    <p>Si olvidaste la contraseña de acceso, contacta al administrador de tu cuenta Auna para restablecerla.</p>
+    <button type="button" class="primary" id="close-modal">Entendido</button>
+  </div>
 </div>
 
 <!-- DASHBOARD -->
@@ -242,7 +359,12 @@
     </div>
   </header>
   <div class="report-wrap">
+    <div class="report-loader" id="report-loader">
+      <div class="loader-spinner"></div>
+      <p>Cargando tu dashboard…</p>
+    </div>
     <iframe
+      id="report-iframe"
       title="Auna Dashboard PB"
       src="https://app.powerbi.com/view?r=eyJrIjoiMmNiYjBlNGQtNzM5MC00ZmY3LTliNzAtMDI3MDBiOGIwOTA2IiwidCI6ImRlMmJkZGZmLWZkMGItNDRjYS04ZmYwLTYyNjEwY2Y0ZWUzNiIsImMiOjR9"
       allowfullscreen="true">
@@ -262,12 +384,18 @@
   var loginScreen = document.getElementById("login-screen");
   var dashboardScreen = document.getElementById("dashboard-screen");
   var loginForm = document.getElementById("login-form");
+  var passwordField = document.getElementById("password-field");
   var passwordInput = document.getElementById("password");
   var togglePasswordBtn = document.getElementById("toggle-password");
   var rememberInput = document.getElementById("remember-me");
   var loginError = document.getElementById("login-error");
   var logoutBtn = document.getElementById("logout-btn");
   var fullscreenBtn = document.getElementById("fullscreen-btn");
+  var forgotLink = document.getElementById("forgot-link");
+  var supportModal = document.getElementById("support-modal");
+  var closeModalBtn = document.getElementById("close-modal");
+  var reportLoader = document.getElementById("report-loader");
+  var reportIframe = document.getElementById("report-iframe");
 
   var inactivityTimer = null;
 
@@ -294,6 +422,7 @@
     loginScreen.style.display = "flex";
     passwordInput.value = "";
     loginError.textContent = message || "";
+    passwordField.classList.remove("has-error");
     clearTimeout(inactivityTimer);
   }
 
@@ -334,6 +463,11 @@
     togglePasswordBtn.setAttribute("aria-label", isHidden ? "Ocultar contraseña" : "Mostrar contraseña");
   });
 
+  passwordInput.addEventListener("input", function () {
+    passwordField.classList.remove("has-error");
+    loginError.textContent = "";
+  });
+
   loginForm.addEventListener("submit", async function (e) {
     e.preventDefault();
     var hash = await sha256Hex(passwordInput.value);
@@ -348,8 +482,21 @@
       }
       showDashboard();
     } else {
-      loginError.textContent = "Contraseña incorrecta.";
+      passwordField.classList.add("has-error");
+      loginError.textContent = "Contraseña incorrecta. Inténtalo de nuevo.";
     }
+  });
+
+  function openSupportModal() { supportModal.hidden = false; }
+  function closeSupportModal() { supportModal.hidden = true; }
+
+  forgotLink.addEventListener("click", openSupportModal);
+  closeModalBtn.addEventListener("click", closeSupportModal);
+  supportModal.addEventListener("click", function (e) {
+    if (e.target === supportModal) closeSupportModal();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !supportModal.hidden) closeSupportModal();
   });
 
   logoutBtn.addEventListener("click", function () {
@@ -362,6 +509,10 @@
     } else {
       document.exitFullscreen && document.exitFullscreen();
     }
+  });
+
+  reportIframe.addEventListener("load", function () {
+    reportLoader.classList.add("hidden");
   });
 
   // ---- Boot ----
