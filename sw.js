@@ -1,4 +1,4 @@
-const CACHE_NAME = 'auna-dashboard-v1';
+const CACHE_NAME = 'auna-dashboard-v2';
 const APP_SHELL = [
   './',
   './index.html',
