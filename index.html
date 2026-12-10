@@ -185,7 +185,7 @@
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 640px;
+    max-width: 720px;
     margin: auto;
     padding: 32px 28px 20px;
     background: var(--panel);
@@ -208,23 +208,24 @@
     margin: 0 0 24px;
     text-wrap: balance;
   }
-  /* Two big buttons, one per brand, side by side; stacked on narrow screens. */
+  /* Two big buttons, one per brand, side by side; stacked on narrow screens. A brand with a
+     previous dashboard gets it as a strip attached under its button, sharing its border, so
+     it reads as part of that brand. */
   .brand-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     align-items: start;
-    text-align: left;
   }
   .brand-col { min-width: 0; }
   .brand-tile {
+    position: relative;
     width: 100%;
-    min-height: 120px;
+    min-height: 132px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 24px 22px 24px 24px;
+    justify-content: center;
+    padding: 24px;
     background: #1a1a1a;
     border: 1px solid var(--panel-border);
     border-radius: 12px;
@@ -234,44 +235,45 @@
     transition: border-color .15s ease, background .15s ease;
   }
   .brand-tile img { display: block; }
-  .brand-tile svg {
-    flex: 0 0 auto;
-    color: var(--text-dim);
-    transition: transform .2s cubic-bezier(.2, .7, .3, 1), color .15s ease;
-  }
   .brand-tile:hover,
   .brand-tile:focus-visible {
+    z-index: 1; /* its lit border stays on top of the attached strip's */
     border-color: #555;
     background: #1f1f1f;
   }
-  .brand-tile:hover svg,
-  .brand-tile:focus-visible svg {
-    color: var(--text);
-    transform: translateX(3px);
+  .brand-col.has-older .brand-tile { border-radius: 12px 12px 0 0; }
+  .older-link {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin-top: -1px; /* shares the button's bottom border */
+    padding: 12px 16px;
+    background: #151515;
+    border: 1px solid var(--panel-border);
+    border-radius: 0 0 12px 12px;
+    color: var(--text-dim);
+    font: inherit;
+    font-size: 13px;
+    text-align: center;
+    text-wrap: balance;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    transition: color .15s ease, background .15s ease;
   }
+  .older-link:hover { color: var(--text); background: #1a1a1a; }
   .brand-tile:focus,
   .older-link:focus { outline: none; }
   .brand-tile:focus-visible,
   .older-link:focus-visible {
+    z-index: 2;
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
-  /* The way to the previous dashboard: a text link under its brand's button. */
-  .support-link.older-link {
-    margin: 4px 0 0;
-    padding: 10px 0;
-    border-radius: 4px;
-    font-size: 13px;
-    text-align: left;
-  }
   @media (max-width: 600px) {
     .chooser-card { padding: 28px 20px 16px; }
-    .brand-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .brand-tile { min-height: 96px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .brand-tile:hover svg,
-    .brand-tile:focus-visible svg { transform: none; }
+    .brand-grid { grid-template-columns: minmax(0, 1fr); }
+    .brand-tile { min-height: 104px; }
   }
 
   /* ---------- Support modal ---------- */
@@ -547,8 +549,8 @@
   var REMEMBER_KEY = "auna_remember_auth";
 
   // ---- Brands: one big button each in the chooser, left to right ----
-  // open is the dashboard the button opens. older, if set, adds a text link under the button
-  // to a previous dashboard of the same brand.
+  // open is the dashboard the button opens. older, if set, adds a strip attached under the
+  // button that opens a previous dashboard of the same brand; its label names the brand.
   // logo is cut from the brand's report background (2x, transparent). logoSize is its display
   // size in px, [width, height], in the file's proportions: set per logo so both read at the
   // same weight, and given up front so the space is kept while the image loads.
@@ -559,7 +561,7 @@
       logo: "assets/auna-logo.png",
       logoSize: [127, 32],
       open: "auna-2026",
-      older: { open: "auna-hasta-2025", label: "Ver el dashboard anterior (hasta el 2025)" }
+      older: { open: "auna-hasta-2025", label: "Dashboard anterior de Auna (hasta\u00a0el\u00a02025)" }
     },
     {
       id: "oncosalud",
@@ -605,8 +607,6 @@
       openUrl: "https://app.powerbi.com/links/JKdysGWH9j?ctid=de2bddff-fd0b-44ca-8ff0-62610cf4ee36&pbi_source=linkShare"
     }
   ];
-
-  var CHEVRON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
 
   var loginScreen = document.getElementById("login-screen");
   var chooserScreen = document.getElementById("chooser-screen");
@@ -659,7 +659,7 @@
     brandGrid.innerHTML = "";
     BRANDS.forEach(function (b) {
       var col = document.createElement("div");
-      col.className = "brand-col";
+      col.className = b.older ? "brand-col has-older" : "brand-col";
 
       // The logo's alt text is the button's name: "Auna", "Oncosalud".
       var btn = document.createElement("button");
@@ -671,14 +671,13 @@
       logo.width = b.logoSize[0];
       logo.height = b.logoSize[1];
       btn.appendChild(logo);
-      btn.insertAdjacentHTML("beforeend", CHEVRON_SVG);
       btn.addEventListener("click", function () { openDashboard(b.open); });
       col.appendChild(btn);
 
       if (b.older) {
         var link = document.createElement("button");
         link.type = "button";
-        link.className = "support-link older-link";
+        link.className = "older-link";
         link.textContent = b.older.label;
         link.addEventListener("click", function () { openDashboard(b.older.open); });
         col.appendChild(link);
