@@ -184,9 +184,9 @@
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 440px;
+    max-width: 760px;
     margin: auto;
-    padding: 32px 24px 20px;
+    padding: 32px 28px 20px;
     background: var(--panel);
     border: 1px solid var(--panel-border);
     border-radius: 16px;
@@ -199,11 +199,52 @@
     font-weight: 600;
     margin: 0 0 4px;
     letter-spacing: .2px;
+    text-wrap: balance;
   }
   .chooser-card p.subtitle {
     font-size: 13px;
     color: var(--text-dim);
-    margin: 0 0 20px;
+    margin: 0 0 24px;
+    text-wrap: balance;
+  }
+  /* One column per brand, split by a 1px line; stacked on narrow screens. */
+  .brand-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    text-align: left;
+  }
+  .brand-col {
+    min-width: 0;
+    padding: 0 24px 4px;
+  }
+  .brand-col:first-child { padding-left: 0; }
+  .brand-col:last-child { padding-right: 0; }
+  .brand-col + .brand-col { border-left: 1px solid var(--panel-border); }
+  .brand-col h2 {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    margin: 0 0 14px;
+  }
+  .brand-col h2 img { display: block; }
+  /* Side by side, options in the same row line up: every option is as tall as one whose
+     description takes two lines. Below 720px the columns are too narrow for that to hold,
+     so they stack. */
+  @media (min-width: 721px) {
+    .brand-grid .dash-option { min-height: 90px; }
+  }
+  @media (max-width: 720px) {
+    .chooser-card { padding: 28px 20px 16px; }
+    .brand-grid { grid-template-columns: minmax(0, 1fr); }
+    .brand-col,
+    .brand-col:first-child,
+    .brand-col:last-child { padding: 0 0 4px; }
+    .brand-col + .brand-col {
+      border-left: 0;
+      border-top: 1px solid var(--panel-border);
+      margin-top: 20px;
+      padding-top: 20px;
+    }
   }
   .dash-list {
     list-style: none;
@@ -232,14 +273,17 @@
   .dash-option:focus-visible {
     border-color: #555;
     background: #1f1f1f;
-    outline: none;
+  }
+  .dash-option:focus { outline: none; }
+  .dash-option:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
   .dash-option .text { flex: 1 1 auto; min-width: 0; }
   .dash-option .name {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    display: block;
     font-size: 14.5px;
+    line-height: 1.3;
     font-weight: 600;
   }
   .dash-option .desc {
@@ -250,16 +294,6 @@
     color: var(--text-dim);
   }
   .dash-option svg { flex: 0 0 auto; color: var(--text-dim); }
-  .tag {
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: .4px;
-    text-transform: uppercase;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: #ffffff;
-    color: #000000;
-  }
 
   /* ---------- Support modal ---------- */
   .modal-overlay {
@@ -492,7 +526,7 @@
   <div class="chooser-card">
     <h1>¿Qué dashboard quieres ver?</h1>
     <p class="subtitle">Puedes cambiar después desde la barra superior.</p>
-    <ul class="dash-list" id="dash-list"></ul>
+    <div class="brand-grid" id="brand-grid"></div>
     <button type="button" class="support-link" id="chooser-logout">Cerrar sesión</button>
   </div>
 </div>
@@ -533,7 +567,17 @@
   var SESSION_KEY = "auna_session_auth";
   var REMEMBER_KEY = "auna_remember_auth";
 
-  // ---- Dashboards shown in the chooser, in this order ----
+  // ---- Brands: one chooser column each, left to right ----
+  // logo is cut from the brand's report background (2x, transparent). logoSize is its display
+  // size in px, [width, height], in the file's proportions: set per logo so both read at the
+  // same weight, and given up front so the space is kept while the image loads.
+  var BRANDS = [
+    { id: "auna", name: "Auna", logo: "assets/auna-logo.png", logoSize: [111, 28] },
+    { id: "oncosalud", name: "Oncosalud", logo: "assets/oncosalud-logo.png", logoSize: [129, 24] }
+  ];
+
+  // ---- Dashboards: listed under their brand, in this order ----
+  // version and desc are what the chooser shows; title is shown in the top bar once open.
   // embedUrl must be a link Power BI allows inside an iframe:
   //   - "Publish to web": https://app.powerbi.com/view?r=...  (public, no sign-in)
   //   - Secure embed:     https://app.powerbi.com/reportEmbed?reportId=...&autoAuth=true&ctid=...
@@ -545,32 +589,35 @@
   var DASHBOARDS = [
     {
       id: "auna-2026",
-      name: "Auna (2026)",
-      tag: "Nuevo",
-      desc: "Nuevo dashboard con datos desde el 2026. Auna y su competencia.",
+      brand: "auna",
+      version: "Nueva versión",
+      desc: "Datos desde el 2026. Auna y su competencia.",
+      title: "Auna (2026)",
       // "Publish to web" link of the "Dashboard Auna v2" report.
       embedUrl: "https://app.powerbi.com/view?r=eyJrIjoiNzBmZDFiMmQtNGRlMi00ZDAzLTk4MGMtMjk3NWE0NGQ0ZGQzIiwidCI6ImRlMmJkZGZmLWZkMGItNDRjYS04ZmYwLTYyNjEwY2Y0ZWUzNiIsImMiOjR9",
       cropBottom: 40,
       openUrl: "https://app.powerbi.com/links/qrD5aBuBDS?ctid=de2bddff-fd0b-44ca-8ff0-62610cf4ee36&pbi_source=linkShare"
     },
     {
+      id: "actual",
+      brand: "auna",
+      version: "Primera versión",
+      desc: "La versión que ya conoces.",
+      title: "Auna (primera versión)",
+      embedUrl: "https://app.powerbi.com/view?r=eyJrIjoiMmNiYjBlNGQtNzM5MC00ZmY3LTliNzAtMDI3MDBiOGIwOTA2IiwidCI6ImRlMmJkZGZmLWZkMGItNDRjYS04ZmYwLTYyNjEwY2Y0ZWUzNiIsImMiOjR9",
+      cropBottom: 40,
+      openUrl: ""
+    },
+    {
       id: "onco-2026",
-      name: "Oncosalud (2026)",
-      tag: "Nuevo",
-      desc: "Nuevo dashboard con datos desde el 2026. Oncosalud, Auna y su competencia.",
+      brand: "oncosalud",
+      version: "Nueva versión",
+      desc: "Datos desde el 2026. Oncosalud, Auna y su competencia.",
+      title: "Oncosalud (2026)",
       // "Publish to web" link of the "Dashboard Onco" report.
       embedUrl: "https://app.powerbi.com/view?r=eyJrIjoiMTg3NTUzYTgtOTQwOC00ZTUzLWIxMTMtZDljMDVkMDAwNDI2IiwidCI6ImRlMmJkZGZmLWZkMGItNDRjYS04ZmYwLTYyNjEwY2Y0ZWUzNiIsImMiOjR9",
       cropBottom: 40,
       openUrl: "https://app.powerbi.com/links/JKdysGWH9j?ctid=de2bddff-fd0b-44ca-8ff0-62610cf4ee36&pbi_source=linkShare"
-    },
-    {
-      id: "actual",
-      name: "Dashboard actual",
-      tag: "",
-      desc: "La versión que ya conoces.",
-      embedUrl: "https://app.powerbi.com/view?r=eyJrIjoiMmNiYjBlNGQtNzM5MC00ZmY3LTliNzAtMDI3MDBiOGIwOTA2IiwidCI6ImRlMmJkZGZmLWZkMGItNDRjYS04ZmYwLTYyNjEwY2Y0ZWUzNiIsImMiOjR9",
-      cropBottom: 40,
-      openUrl: ""
     }
   ];
 
@@ -578,7 +625,7 @@
 
   var loginScreen = document.getElementById("login-screen");
   var chooserScreen = document.getElementById("chooser-screen");
-  var dashList = document.getElementById("dash-list");
+  var brandGrid = document.getElementById("brand-grid");
   var chooserLogoutBtn = document.getElementById("chooser-logout");
   var switchBtn = document.getElementById("switch-btn");
   var dashTitle = document.getElementById("dash-title");
@@ -624,25 +671,36 @@
   }
 
   function renderChooser() {
-    dashList.innerHTML = "";
-    DASHBOARDS.forEach(function (d) {
-      var item = document.createElement("li");
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "dash-option";
-      btn.innerHTML = '<span class="text"><span class="name"></span><span class="desc"></span></span>' + CHEVRON_SVG;
-      var name = btn.querySelector(".name");
-      name.textContent = d.name;
-      if (d.tag) {
-        var tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = d.tag;
-        name.appendChild(tag);
-      }
-      btn.querySelector(".desc").textContent = d.desc;
-      btn.addEventListener("click", function () { openDashboard(d.id); });
-      item.appendChild(btn);
-      dashList.appendChild(item);
+    brandGrid.innerHTML = "";
+    BRANDS.forEach(function (b) {
+      var col = document.createElement("section");
+      col.className = "brand-col";
+      var heading = document.createElement("h2");
+      var logo = document.createElement("img");
+      logo.src = b.logo;
+      logo.alt = b.name;
+      logo.width = b.logoSize[0];
+      logo.height = b.logoSize[1];
+      heading.appendChild(logo);
+      col.appendChild(heading);
+
+      var list = document.createElement("ul");
+      list.className = "dash-list";
+      DASHBOARDS.forEach(function (d) {
+        if (d.brand !== b.id) return;
+        var item = document.createElement("li");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "dash-option";
+        btn.innerHTML = '<span class="text"><span class="name"></span><span class="desc"></span></span>' + CHEVRON_SVG;
+        btn.querySelector(".name").textContent = d.version;
+        btn.querySelector(".desc").textContent = d.desc;
+        btn.addEventListener("click", function () { openDashboard(d.id); });
+        item.appendChild(btn);
+        list.appendChild(item);
+      });
+      col.appendChild(list);
+      brandGrid.appendChild(col);
     });
   }
 
@@ -657,7 +715,7 @@
     var d = findDashboard(id);
     if (!d) return;
     currentId = id;
-    dashTitle.textContent = d.name;
+    dashTitle.textContent = d.title;
 
     Object.keys(frames).forEach(function (key) {
       frames[key].classList.toggle("off", key !== id);
@@ -668,7 +726,7 @@
       var frame = frames[id];
       if (!frame) {
         frame = document.createElement("iframe");
-        frame.title = d.name;
+        frame.title = d.title;
         frame.setAttribute("allowfullscreen", "true");
         frame.style.height = "calc(100% + " + (d.cropBottom || 0) + "px)";
         frame.addEventListener("load", function () {
@@ -682,7 +740,7 @@
       reportLoader.classList.toggle("hidden", frame.dataset.loaded === "1");
     } else {
       reportLoader.classList.add("hidden");
-      reportEmptyTitle.textContent = d.name + " aún no se puede ver aquí";
+      reportEmptyTitle.textContent = d.title + " aún no se puede ver aquí";
       reportOpenLink.href = d.openUrl || "#";
       reportOpenLink.hidden = !d.openUrl;
       reportEmpty.hidden = false;

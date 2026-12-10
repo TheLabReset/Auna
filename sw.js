@@ -1,9 +1,11 @@
-const CACHE_NAME = 'auna-dashboard-v2';
+const CACHE_NAME = 'auna-dashboard-v3';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './assets/logo.png',
+  './assets/auna-logo.png',
+  './assets/oncosalud-logo.png',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
